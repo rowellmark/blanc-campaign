@@ -1,0 +1,15 @@
+{
+  "name": "blanc-leads-email-blasts",
+  "version": "1.4.0",
+  "description": "Email blast addon plugin for Blanc Leads CRM.",
+  "main": "assets/admin.js",
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "tsc && vite build"
+  },
+  "devDependencies": {
+    "sass": "^1.77.4",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.11"
+  }
+}
