@@ -1,5 +1,5 @@
 <?php
-namespace BlancLeadsCampaign;
+namespace BuildForUserLeadsCampaign;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -60,7 +60,7 @@ class Activator {
     }
 
     public static function migrate_campaign_templates_to_shared() {
-        if (get_option('blanc_leads_campaign_templates_migrated') === '1' || !class_exists('\BlancLeads\Helpers')) {
+        if (get_option('blanc_leads_campaign_templates_migrated') === '1' || (!class_exists('\BuildForUserLeads\Helpers') && !class_exists('\BlancLeads\Helpers'))) {
             return;
         }
 
@@ -79,10 +79,11 @@ class Activator {
             return;
         }
 
-        $shared = \BlancLeads\Helpers::email_templates();
+        $helpers_class = class_exists('\BuildForUserLeads\Helpers') ? '\BuildForUserLeads\Helpers' : '\BlancLeads\Helpers';
+        $shared = $helpers_class::email_templates();
         foreach ($rows as $row) {
             $base_name = sanitize_text_field($row->name ?: 'Campaign Template');
-            $name = \BlancLeads\Helpers::unique_template_name($base_name, $shared);
+            $name = $helpers_class::unique_template_name($base_name, $shared);
             $shared[$name] = [
                 'subject' => sanitize_text_field($row->subject ?: $name),
                 'content' => sanitize_textarea_field($row->content ?: ''),
@@ -93,17 +94,18 @@ class Activator {
             ];
         }
 
-        \BlancLeads\Helpers::save_email_templates($shared);
+        $helpers_class::save_email_templates($shared);
         self::seed_campaign_defaults();
         update_option('blanc_leads_campaign_templates_migrated', '1');
     }
 
     private static function seed_campaign_defaults() {
-        if (!class_exists('\BlancLeads\Helpers')) {
+        if (!class_exists('\BuildForUserLeads\Helpers') && !class_exists('\BlancLeads\Helpers')) {
             return;
         }
 
-        $shared = \BlancLeads\Helpers::email_templates();
+        $helpers_class = class_exists('\BuildForUserLeads\Helpers') ? '\BuildForUserLeads\Helpers' : '\BlancLeads\Helpers';
+        $shared = $helpers_class::email_templates();
         $defaults = [
             'Welcome & Onboarding' => [
                 'subject' => 'Welcome to [Company Name]! Here is your quick start guide',
@@ -151,6 +153,6 @@ class Activator {
             ];
         }
 
-        \BlancLeads\Helpers::save_email_templates($shared);
+        $helpers_class::save_email_templates($shared);
     }
 }

@@ -1,8 +1,8 @@
 <?php
-namespace BlancLeadsCampaign\Admin;
+namespace BuildForUserLeadsCampaign\Admin;
 
-use BlancLeadsCampaign\Helpers;
-use BlancLeadsCampaign\Services\NewsletterService;
+use BuildForUserLeadsCampaign\Helpers;
+use BuildForUserLeadsCampaign\Services\NewsletterService;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -17,11 +17,12 @@ class Handlers {
             wp_send_json_error(['message' => esc_html__('Unauthorized access.', 'blanc-leads-campaign')]);
         }
 
-        if (!class_exists('\BlancLeads\Services\EmailService')) {
-            wp_send_json_error(['message' => esc_html__('The base Blanc Leads email service is not available.', 'blanc-leads-campaign')]);
+        if (!class_exists('\BuildForUserLeads\Services\EmailService') && !class_exists('\BlancLeads\Services\EmailService')) {
+            wp_send_json_error(['message' => esc_html__('The base BuildForUser Leads email service is not available.', 'blanc-leads-campaign')]);
         }
 
-        $existing = \BlancLeads\Services\EmailService::branding_settings();
+        $email_service = class_exists('\BuildForUserLeads\Services\EmailService') ? '\BuildForUserLeads\Services\EmailService' : '\BlancLeads\Services\EmailService';
+        $existing = $email_service::branding_settings();
         $branding_in = (array) ($_POST['branding'] ?? []);
         $branding_in = wp_unslash($branding_in);
 
@@ -39,7 +40,7 @@ class Handlers {
 
         wp_send_json_success([
             'message' => esc_html__('Campaign email settings saved.', 'blanc-leads-campaign'),
-            'branding' => \BlancLeads\Services\EmailService::branding_settings(),
+            'branding' => $email_service::branding_settings(),
         ]);
     }
 
@@ -74,9 +75,10 @@ class Handlers {
         $email_design = sanitize_text_field($_POST['email_design'] ?? 'default');
         $custom_html = isset($_POST['custom_html']) ? wp_unslash($_POST['custom_html']) : '';
 
-        if ($email_design === 'custom_html' && class_exists('\BlancLeads\Services\EmailService')) {
-            $custom_html = \BlancLeads\Services\EmailService::normalize_custom_html($custom_html);
-            $custom_html_error = \BlancLeads\Services\EmailService::custom_html_validation_error($custom_html);
+        $email_service = class_exists('\BuildForUserLeads\Services\EmailService') ? '\BuildForUserLeads\Services\EmailService' : (class_exists('\BlancLeads\Services\EmailService') ? '\BlancLeads\Services\EmailService' : '');
+        if ($email_design === 'custom_html' && $email_service) {
+            $custom_html = $email_service::normalize_custom_html($custom_html);
+            $custom_html_error = $email_service::custom_html_validation_error($custom_html);
             if ($custom_html_error) {
                 wp_send_json_error(['message' => $custom_html_error]);
             }
@@ -158,7 +160,8 @@ class Handlers {
             wp_send_json_error(['message' => esc_html__('Email campaign record not found.', 'blanc-leads-campaign')]);
         }
 
-        $leads_table = \BlancLeads\Helpers::table_name();
+        $helpers_class = class_exists('\BuildForUserLeads\Helpers') ? '\BuildForUserLeads\Helpers' : '\BlancLeads\Helpers';
+        $leads_table = $helpers_class::table_name();
         $batch_sent = 0;
         $batch_failed = 0;
         $results = [];
@@ -176,7 +179,7 @@ class Handlers {
             }
 
             $fields = json_decode($lead->fields ?: '[]', true) ?: [];
-            $email = \BlancLeads\Helpers::extract_email($fields);
+            $email = $helpers_class::extract_email($fields);
 
             if (!$email || !is_email($email)) {
                 $batch_failed++;
@@ -192,7 +195,7 @@ class Handlers {
             $lead_data = [
                 'id' => $lead->id,
                 'email' => $email,
-                'name' => \BlancLeads\Helpers::extract_name($fields) ?: ('Lead #' . $lead->id),
+                'name' => $helpers_class::extract_name($fields) ?: ('Lead #' . $lead->id),
                 'lead' => $lead,
                 'fields' => $fields
             ];
@@ -255,7 +258,8 @@ class Handlers {
             wp_send_json_error(['message' => esc_html__('Unauthorized access.', 'blanc-leads-campaign')]);
         }
 
-        if (!class_exists('\BlancLeads\Services\AIService') || !\BlancLeads\Services\AIService::has_key()) {
+        $ai_service = class_exists('\BuildForUserLeads\Services\AIService') ? '\BuildForUserLeads\Services\AIService' : (class_exists('\BlancLeads\Services\AIService') ? '\BlancLeads\Services\AIService' : '');
+        if (!$ai_service || !$ai_service::has_key()) {
             wp_send_json_error(['message' => esc_html__('AI Service is not configured or disabled in core settings.', 'blanc-leads-campaign')]);
         }
 
@@ -267,10 +271,11 @@ class Handlers {
             wp_send_json_error(['message' => esc_html__('Topic description is required for AI generation.', 'blanc-leads-campaign')]);
         }
 
+        $helpers_class = class_exists('\BuildForUserLeads\Helpers') ? '\BuildForUserLeads\Helpers' : '\BlancLeads\Helpers';
         $audience = esc_html__('your leads', 'blanc-leads-campaign');
         if ($status || $stage) {
-            $status_label = $status ? \BlancLeads\Helpers::label_for_status($status) : '';
-            $stage_label = $stage ? \BlancLeads\Helpers::label_for_stage($stage) : '';
+            $status_label = $status ? $helpers_class::label_for_status($status) : '';
+            $stage_label = $stage ? $helpers_class::label_for_stage($stage) : '';
             $audience = trim($status_label . ' ' . $stage_label) . ' leads';
         }
 
@@ -287,7 +292,7 @@ Do not use markdown in the output, format it as plain text with standard paragra
             $topic
         );
 
-        $result = \BlancLeads\Services\AIService::chat($system_prompt, $user_prompt, 800);
+        $result = $ai_service::chat($system_prompt, $user_prompt, 800);
 
         if (is_wp_error($result)) {
             wp_send_json_error(['message' => $result->get_error_message()]);
@@ -330,13 +335,14 @@ Do not use markdown in the output, format it as plain text with standard paragra
             wp_send_json_error(['message' => esc_html__('Unauthorized access.', 'blanc-leads-campaign')]);
         }
 
-        if (!class_exists('\BlancLeads\Helpers')) {
-            wp_send_json_error(['message' => esc_html__('The base Blanc Leads plugin is not available.', 'blanc-leads-campaign')]);
+        if (!class_exists('\BuildForUserLeads\Helpers') && !class_exists('\BlancLeads\Helpers')) {
+            wp_send_json_error(['message' => esc_html__('The base BuildForUser Leads plugin is not available.', 'blanc-leads-campaign')]);
         }
 
+        $helpers_class = class_exists('\BuildForUserLeads\Helpers') ? '\BuildForUserLeads\Helpers' : '\BlancLeads\Helpers';
         $templates = [];
-        foreach (\BlancLeads\Helpers::email_templates('campaigns') as $name => $template) {
-            $payload = \BlancLeads\Helpers::template_payload($name, $template, $name);
+        foreach ($helpers_class::email_templates('campaigns') as $name => $template) {
+            $payload = $helpers_class::template_payload($name, $template, $name);
             if ($payload) {
                 $templates[] = $payload;
             }
@@ -362,9 +368,10 @@ Do not use markdown in the output, format it as plain text with standard paragra
         $email_design = sanitize_text_field($_POST['email_design'] ?? 'default');
         $custom_html = isset($_POST['custom_html']) ? wp_unslash($_POST['custom_html']) : '';
 
-        if ($email_design === 'custom_html' && class_exists('\BlancLeads\Services\EmailService')) {
-            $custom_html = \BlancLeads\Services\EmailService::normalize_custom_html($custom_html);
-            $custom_html_error = \BlancLeads\Services\EmailService::custom_html_validation_error($custom_html);
+        $email_service = class_exists('\BuildForUserLeads\Services\EmailService') ? '\BuildForUserLeads\Services\EmailService' : (class_exists('\BlancLeads\Services\EmailService') ? '\BlancLeads\Services\EmailService' : '');
+        if ($email_design === 'custom_html' && $email_service) {
+            $custom_html = $email_service::normalize_custom_html($custom_html);
+            $custom_html_error = $email_service::custom_html_validation_error($custom_html);
             if ($custom_html_error) {
                 wp_send_json_error(['message' => $custom_html_error]);
             }
@@ -376,12 +383,13 @@ Do not use markdown in the output, format it as plain text with standard paragra
             wp_send_json_error(['message' => esc_html__('Template name, subject, and content are required.', 'blanc-leads-campaign')]);
         }
 
-        if (!class_exists('\BlancLeads\Helpers')) {
-            wp_send_json_error(['message' => esc_html__('The base Blanc Leads plugin is not available.', 'blanc-leads-campaign')]);
+        if (!class_exists('\BuildForUserLeads\Helpers') && !class_exists('\BlancLeads\Helpers')) {
+            wp_send_json_error(['message' => esc_html__('The base BuildForUser Leads plugin is not available.', 'blanc-leads-campaign')]);
         }
 
-        $templates = \BlancLeads\Helpers::email_templates();
-        $template_name = \BlancLeads\Helpers::unique_template_name($name, $templates);
+        $helpers_class = class_exists('\BuildForUserLeads\Helpers') ? '\BuildForUserLeads\Helpers' : '\BlancLeads\Helpers';
+        $templates = $helpers_class::email_templates();
+        $template_name = $helpers_class::unique_template_name($name, $templates);
         $templates[$template_name] = [
             'subject' => $subject,
             'content' => $content,
@@ -390,7 +398,7 @@ Do not use markdown in the output, format it as plain text with standard paragra
             'audience' => 'both',
             'origin' => 'custom',
         ];
-        \BlancLeads\Helpers::save_email_templates($templates);
+        $helpers_class::save_email_templates($templates);
 
         wp_send_json_success([
             'message' => esc_html__('Template saved successfully.', 'blanc-leads-campaign'),
@@ -419,17 +427,18 @@ Do not use markdown in the output, format it as plain text with standard paragra
             wp_send_json_error(['message' => esc_html__('Invalid template ID.', 'blanc-leads-campaign')]);
         }
 
-        if (!class_exists('\BlancLeads\Helpers')) {
-            wp_send_json_error(['message' => esc_html__('The base Blanc Leads plugin is not available.', 'blanc-leads-campaign')]);
+        if (!class_exists('\BuildForUserLeads\Helpers') && !class_exists('\BlancLeads\Helpers')) {
+            wp_send_json_error(['message' => esc_html__('The base BuildForUser Leads plugin is not available.', 'blanc-leads-campaign')]);
         }
 
-        $templates = \BlancLeads\Helpers::email_templates();
+        $helpers_class = class_exists('\BuildForUserLeads\Helpers') ? '\BuildForUserLeads\Helpers' : '\BlancLeads\Helpers';
+        $templates = $helpers_class::email_templates();
         if (!isset($templates[$template_id])) {
             wp_send_json_error(['message' => esc_html__('Template not found in shared email settings.', 'blanc-leads-campaign')]);
         }
 
         unset($templates[$template_id]);
-        \BlancLeads\Helpers::save_email_templates($templates);
+        $helpers_class::save_email_templates($templates);
 
         wp_send_json_success([
             'message' => esc_html__('Template deleted successfully.', 'blanc-leads-campaign')

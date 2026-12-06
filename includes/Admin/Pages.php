@@ -1,7 +1,7 @@
 <?php
-namespace BlancLeadsCampaign\Admin;
+namespace BuildForUserLeadsCampaign\Admin;
 
-use BlancLeadsCampaign\Helpers;
+use BuildForUserLeadsCampaign\Helpers;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -21,13 +21,16 @@ class Pages {
         $blasts = $wpdb->get_results("SELECT * FROM {$table} ORDER BY created_at DESC LIMIT 100");
 
         // Fetch statuses and stages from base plugin
-        $statuses = \BlancLeads\Helpers::statuses(true); // Include 'All' option
-        $stages = \BlancLeads\Helpers::stages(true);     // Include 'All' option
+        $helpers_class = class_exists('\BuildForUserLeads\Helpers') ? '\BuildForUserLeads\Helpers' : '\BlancLeads\Helpers';
+        $statuses = $helpers_class::statuses(true); // Include 'All' option
+        $stages = $helpers_class::stages(true);     // Include 'All' option
         
-        $ai_configured = class_exists('\BlancLeads\Services\AIService') && \BlancLeads\Services\AIService::has_key();
+        $ai_service_class = class_exists('\BuildForUserLeads\Services\AIService') ? '\BuildForUserLeads\Services\AIService' : (class_exists('\BlancLeads\Services\AIService') ? '\BlancLeads\Services\AIService' : '');
+        $ai_configured = $ai_service_class && $ai_service_class::has_key();
 
-        $shared_templates = class_exists('\BlancLeads\Helpers') ? \BlancLeads\Helpers::email_templates('campaigns') : [];
-        $branding = class_exists('\BlancLeads\Services\EmailService') ? \BlancLeads\Services\EmailService::branding_settings() : [];
+        $shared_templates = $helpers_class ? $helpers_class::email_templates('campaigns') : [];
+        $email_service_class = class_exists('\BuildForUserLeads\Services\EmailService') ? '\BuildForUserLeads\Services\EmailService' : (class_exists('\BlancLeads\Services\EmailService') ? '\BlancLeads\Services\EmailService' : '');
+        $branding = $email_service_class ? $email_service_class::branding_settings() : [];
         ?>
         <div class="wrap bl-wrap">
             <!-- Hero Header -->
@@ -306,7 +309,7 @@ class Pages {
                                         <div style="width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:17px;">📱</div>
                                         <div>
                                             <h2 style="font-size: 13px; margin: 0; color: #fff; font-weight: 800; letter-spacing: -0.01em;">Connect Mobile App</h2>
-                                            <p style="margin: 1px 0 0; font-size: 10px; color: rgba(255,255,255,0.6); line-height: 1.3;">Blanc CRM Companion</p>
+                                            <p style="margin: 1px 0 0; font-size: 10px; color: rgba(255,255,255,0.6); line-height: 1.3;">BuildForUser CRM Companion</p>
                                         </div>
                                     </div>
                                     <!-- Live indicator -->
@@ -318,7 +321,7 @@ class Pages {
                             </div>
                             <!-- QR Code body -->
                             <div style="padding: 16px 20px;">
-                                <p style="margin: 0 0 12px 0; font-size: 12px; line-height: 1.5; color: #475569;">Open the <strong style="color:#102a31;">Blanc CRM</strong> app, scan to sync leads &amp; campaigns.</p>
+                                <p style="margin: 0 0 12px 0; font-size: 12px; line-height: 1.5; color: #475569;">Open the <strong style="color:#102a31;">BuildForUser CRM</strong> app, scan to sync leads &amp; campaigns.</p>
                                 <div style="text-align: center; margin-bottom: 12px;">
                                     <div style="display: inline-block; background: #fff; padding: 12px; border-radius: 18px; border: 1px solid rgba(44, 122, 117, 0.12); box-shadow: 0 10px 30px rgba(44, 122, 117, 0.08);">
                                         <img src="<?php echo esc_url($qr_url); ?>" alt="Connection QR Code" style="width: 110px; height: 110px; display: block; border-radius: 8px;" />
@@ -328,7 +331,7 @@ class Pages {
                                 <div style="background:#f8fafc; border:1px solid rgba(44,122,117,0.1); border-radius:10px; padding:9px 12px; display:flex; flex-direction:column; gap:6px;">
                                     <div style="display:flex;align-items:center;gap:7px;font-size:11px;color:#475569;">
                                         <span style="width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#2C7A75,#114a57);color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">1</span>
-                                        Download <strong style="color:#102a31;">Blanc CRM</strong> app
+                                        Download <strong style="color:#102a31;">BuildForUser CRM</strong> app
                                     </div>
                                     <div style="display:flex;align-items:center;gap:7px;font-size:11px;color:#475569;">
                                         <span style="width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#2C7A75,#114a57);color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">2</span>
@@ -433,7 +436,7 @@ class Pages {
                 <div class="bl-panel" style="max-width: 700px; margin: 0 auto; text-align: center; padding: 40px 30px;">
                     <h2>Connect Mobile Companion App</h2>
                     <p class="bl-small" style="max-width: 500px; margin: 10px auto 30px auto; font-size: 14px; color: #64748b;">
-                        Scan the QR code below using the **Blanc CRM** mobile app camera to connect instantly, or configure manually.
+                        Scan the QR code below using the **BuildForUser CRM** mobile app camera to connect instantly, or configure manually.
                     </p>
                     
                     <div style="display: inline-block; background: #fff; padding: 20px; border-radius: 24px; box-shadow: 0 10px 25px -5px rgba(44, 122, 117, 0.1), 0 8px 10px -6px rgba(44, 122, 117, 0.05); border: 1px solid rgba(44, 122, 117, 0.08); margin-bottom: 24px;">

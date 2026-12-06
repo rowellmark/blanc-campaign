@@ -1,5 +1,5 @@
 <?php
-namespace BlancLeadsCampaign;
+namespace BuildForUserLeadsCampaign;
 
 if (!defined('ABSPATH')) {
     exit;

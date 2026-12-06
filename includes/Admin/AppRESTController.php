@@ -1,8 +1,8 @@
 <?php
-namespace BlancLeadsCampaign\Admin;
+namespace BuildForUserLeadsCampaign\Admin;
 
-use BlancLeadsCampaign\Helpers;
-use BlancLeadsCampaign\Services\NewsletterService;
+use BuildForUserLeadsCampaign\Helpers;
+use BuildForUserLeadsCampaign\Services\NewsletterService;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -36,6 +36,9 @@ class AppRESTController {
     }
 
     public function check_auth(\WP_REST_Request $request): bool {
+        if (class_exists('BuildForUser\Chatbot\Endpoint\AppEndpoint')) {
+            return \BuildForUser\Chatbot\Endpoint\AppEndpoint::token_auth($request);
+        }
         if (class_exists('Blanc\Chatbot\Endpoint\AppEndpoint')) {
             return \Blanc\Chatbot\Endpoint\AppEndpoint::token_auth($request);
         }
@@ -92,7 +95,7 @@ class AppRESTController {
             return new \WP_Error('missing_params', 'Subject and message body are required.', ['status' => 400]);
         }
 
-        if (!class_exists('BlancLeadsCampaign\Services\NewsletterService')) {
+        if (!class_exists('BuildForUserLeadsCampaign\Services\NewsletterService')) {
             return new \WP_Error('missing_service', 'Newsletter service not found.', ['status' => 500]);
         }
 
@@ -158,11 +161,12 @@ class AppRESTController {
             return new \WP_Error('blast_not_found', 'Email blast record not found.', ['status' => 404]);
         }
 
-        if (!class_exists('BlancLeads\Helpers')) {
+        if (!class_exists('BuildForUserLeads\Helpers') && !class_exists('BlancLeads\Helpers')) {
             return new \WP_Error('missing_crm', 'Core CRM not available.', ['status' => 500]);
         }
 
-        $leads_table = \BlancLeads\Helpers::table_name();
+        $helpers_class = class_exists('\BuildForUserLeads\Helpers') ? '\BuildForUserLeads\Helpers' : '\BlancLeads\Helpers';
+        $leads_table = $helpers_class::table_name();
         $batch_sent = 0;
         $batch_failed = 0;
         $results = [];
@@ -180,7 +184,7 @@ class AppRESTController {
             }
 
             $fields = json_decode($lead->fields ?: '[]', true) ?: [];
-            $email = \BlancLeads\Helpers::extract_email($fields);
+            $email = $helpers_class::extract_email($fields);
 
             if (!$email || !is_email($email)) {
                 $batch_failed++;
@@ -196,7 +200,7 @@ class AppRESTController {
             $lead_data = [
                 'id' => $lead->id,
                 'email' => $email,
-                'name' => \BlancLeads\Helpers::extract_name($fields) ?: ('Lead #' . $lead->id),
+                'name' => $helpers_class::extract_name($fields) ?: ('Lead #' . $lead->id),
                 'lead' => $lead,
                 'fields' => $fields
             ];

@@ -1,12 +1,11 @@
 <?php
 /**
- * Plugin Name: Blanc Leads - Campaigns
- * Description: Campaigns and newsletters extension for Blanc Leads CRM.
+ * Plugin Name: BuildForUser Leads - Campaigns
+ * Description: Campaigns and newsletters extension for BuildForUser Leads CRM.
  * Version: 1.4.0
  * Author: Rowell Mark Blanca
  * Author URI: https://www.rowellblanca.dev/
- * Text Domain: blanc-leads-campaign
- * Requires Plugins: blanc-leads
+ * Text Domain: buildforuser-leads-campaign
  */
 
 if (!defined('ABSPATH')) {
@@ -14,15 +13,15 @@ if (!defined('ABSPATH')) {
 }
 
 // Check for base plugin dependency
-add_action('plugins_loaded', 'blanc_leads_campaign_check_dependency');
+add_action('plugins_loaded', 'buildforuser_leads_campaign_check_dependency');
 
-function blanc_leads_campaign_check_dependency() {
-    if (!class_exists('BlancLeads\Plugin')) {
+function buildforuser_leads_campaign_check_dependency() {
+    if (!class_exists('BuildForUserLeads\Plugin') && !class_exists('BlancLeads\Plugin')) {
         add_action('admin_notices', function() {
             ?>
             <div class="notice notice-error is-dismissible" style="border-left-color: #d88d5d; padding: 15px 20px; background: #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03); border-radius: 4px; margin: 15px 0;">
                 <p style="margin: 0; color: #4a5568; font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                    The <strong>Blanc Leads - Campaigns</strong> addon requires the core <strong>Blanc Leads</strong> plugin to be installed and active.
+                    The <strong>BuildForUser Leads - Campaigns</strong> addon requires the core <strong>BuildForUser Leads</strong> plugin to be installed and active.
                 </p>
             </div>
             <?php
@@ -30,10 +29,23 @@ function blanc_leads_campaign_check_dependency() {
         return;
     }
 
-    // Register Autoloader for the BlancLeadsCampaign namespace
+    // Register PSR-4 Autoloader for the BuildForUserLeadsCampaign namespace and legacy fallback
     spl_autoload_register(function ($class) {
-        $prefix = 'BlancLeadsCampaign\\';
+        $prefix = 'BuildForUserLeadsCampaign\\';
+        $legacy_prefix = 'BlancLeadsCampaign\\';
         $base_dir = __DIR__ . '/includes/';
+
+        // Handle legacy alias requests dynamically
+        if (strncmp($legacy_prefix, $class, strlen($legacy_prefix)) === 0) {
+            $relative = substr($class, strlen($legacy_prefix));
+            $modern_class = $prefix . $relative;
+            if (!class_exists($class, false)) {
+                if (class_exists($modern_class)) {
+                    class_alias($modern_class, $class);
+                    return;
+                }
+            }
+        }
 
         $len = strlen($prefix);
         if (strncmp($prefix, $class, $len) !== 0) {
@@ -49,6 +61,6 @@ function blanc_leads_campaign_check_dependency() {
     });
 
     // Initialize the addon
-    \BlancLeadsCampaign\Plugin::init(__FILE__);
+    \BuildForUserLeadsCampaign\Plugin::init(__FILE__);
 
 }
