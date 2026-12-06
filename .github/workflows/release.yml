@@ -2,17 +2,29 @@ name: Build & Publish Plugin Release
 
 on:
   push:
+    branches:
+      - main
+      - develop
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.0)'
-        required: true
+        description: 'Release tag override (optional, defaults to plugin header Version)'
+        required: false
         type: string
+      prerelease:
+        description: 'Mark as beta pre-release'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   release:
@@ -20,6 +32,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Resolve release tag and channel
+        id: meta
+        shell: bash
+        run: |
+          PLUGIN_VER=$(grep -m1 -h -E '^\s*\*?\s*Version:' *.php 2>/dev/null | sed -E 's/.*Version:[[:space:]]*([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/' | head -n1)
+          PLUGIN_VER="${PLUGIN_VER:-1.0.0}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+            IS_BETA="${{ inputs.prerelease }}"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+            if [[ "$TAG" == *-* ]]; then IS_BETA="true"; else IS_BETA="false"; fi
+          elif [ "${{ github.ref_name }}" = "develop" ]; then
+            TAG="v${PLUGIN_VER}-beta"
+            IS_BETA="true"
+          else
+            TAG="v${PLUGIN_VER}"
+            IS_BETA="false"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$IS_BETA" >> "$GITHUB_OUTPUT"
+          if [ "$IS_BETA" = "true" ]; then
+            echo "name=buildforuser-leads-campaign $TAG (Beta)" >> "$GITHUB_OUTPUT"
+            echo "make_latest=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=buildforuser-leads-campaign $TAG" >> "$GITHUB_OUTPUT"
+            echo "make_latest=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-node@v4
         with:
@@ -39,7 +80,10 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.name }}
+          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+          make_latest: ${{ steps.meta.outputs.make_latest }}
           generate_release_notes: true
           files: |
             dist/buildforuser-leads-campaign.zip
