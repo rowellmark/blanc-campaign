@@ -2,4 +2,7 @@
 
 # dependencies
 /node_modules
-/dist
+/dist
+
+# Locally built release zips
+/releases/

@@ -4,6 +4,8 @@
   "description": "Email blast addon plugin for BuildForUser Leads CRM.",
   "main": "assets/admin.js",
   "scripts": {
+    "release": "node release-plugin.js",
+    "release:publish": "node release-plugin.js --publish",
     "dev": "vite build --watch",
     "build": "tsc && vite build",
     "package": "node build-plugin.js",
